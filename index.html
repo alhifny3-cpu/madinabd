@@ -276,6 +276,9 @@
           <button onclick="switchTab('cloud'); toggleMobileSidebar(false);" id="tab-cloud" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
             <i data-lucide="cloud-cog" class="w-4 h-4 shrink-0"></i> <span>Google Script</span>
           </button>
+          <button onclick="switchTab('pengaturan'); toggleMobileSidebar(false);" id="tab-pengaturan" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0"></i> <span>Pengaturan</span>
+          </button>
         </nav>
       </div>
 
@@ -394,6 +397,10 @@
                   </div>
                 </div>
                 <div class="py-1">
+                  <button onclick="switchTab('pengaturan'); toggleUserMenuDropdown(null, false);" class="w-full px-4 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0b399c] flex items-center gap-2.5 cursor-pointer">
+                    <i data-lucide="settings" class="w-4 h-4 text-[#1248b8]"></i>
+                    <span>Semua Pengaturan &amp; Aturan</span>
+                  </button>
                   <button onclick="openSettingsModal(); toggleUserMenuDropdown(null, false);" class="w-full px-4 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0b399c] flex items-center gap-2.5 cursor-pointer">
                     <i data-lucide="image" class="w-4 h-4 text-[#1248b8]"></i>
                     <span>Ganti Logo &amp; Identitas</span>
@@ -424,6 +431,7 @@
         <section id="view-nilai" class="hidden space-y-6"></section>
         <section id="view-rapor" class="hidden space-y-6"></section>
         <section id="view-cloud" class="hidden space-y-6"></section>
+        <section id="view-pengaturan" class="hidden space-y-6"></section>
       </main>
 
       <!-- Royal Blue Footer -->
@@ -596,7 +604,15 @@
     })();
     let schoolConfig = loadJSON(KEYS.SCHOOL, () => ({ ...DEFAULT_SCHOOL_CONFIG }));
     let subjectsList = loadJSON(KEYS.SUBJECTS, () => [...DEFAULT_SUBJECTS]);
-    let gasConfig = loadJSON(KEYS.GAS, () => ({ webAppUrl: '', autoSync: false, lastSyncTime: null, connected: false }));
+    const DEFAULT_GAS_CONFIG = { webAppUrl: '', autoSync: true, lastSyncTime: null, connected: false };
+    let gasConfig = (() => {
+      const saved = loadJSON(KEYS.GAS, () => ({ ...DEFAULT_GAS_CONFIG }));
+      if (!saved.webAppUrl && DEFAULT_GAS_CONFIG.webAppUrl) {
+        saved.webAppUrl = DEFAULT_GAS_CONFIG.webAppUrl;
+        saved.autoSync = DEFAULT_GAS_CONFIG.autoSync;
+      }
+      return { ...DEFAULT_GAS_CONFIG, ...saved };
+    })();
     const DEFAULT_CARD_DESIGN = {
       ID_CARD: {
         headerColor: '#0b399c',
@@ -697,7 +713,8 @@
       raporStudentId: 'MDT-IST-001',
       raporBatchPrint: false,
       // Dashboard filter
-      warningClassFilter: 'ALL'
+      warningClassFilter: 'ALL',
+      settingsSubTab: 'identitas'
     };
 
     let html5QrCodeInstance = null;
@@ -4179,8 +4196,8 @@ function jsonOut(obj) {
 
               <div class="space-y-3.5">
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">URL Web App Google Script</label>
-                  <input type="url" id="gas-url-field" value="${gasConfig.webAppUrl}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-mono" />
+                  <label class="block text-xs font-bold text-slate-700 mb-1">URL Web App Google Script (Cukup Pasang 1x)</label>
+                  <input type="url" id="gas-url-field" value="${gasConfig.webAppUrl}" onchange="gasConfig.webAppUrl = this.value.trim(); saveAll();" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-mono" />
                 </div>
 
                 <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
@@ -4196,6 +4213,19 @@ function jsonOut(obj) {
                 </div>
 
                 ${gasConfig.lastSyncTime ? `<div class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 font-semibold">Sinkronisasi terakhir: ${gasConfig.lastSyncTime}</div>` : ''}
+
+                <div class="pt-3 border-t border-slate-200 space-y-2">
+                  <div class="text-[11px] font-extrabold text-slate-800">Pasang Permanen (Jangan Input Berulang-ulang):</div>
+                  <p class="text-[11px] text-slate-500 leading-snug">Tanam URL backend langsung ke file HTML untuk di-upload ke GitHub/Netlify, atau bagikan Link Auto-Konek ke HP petugas/ustadz.</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button" onclick="downloadHtmlWithEmbeddedBackend()" class="py-2 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold cursor-pointer flex items-center justify-center gap-1.5">
+                      <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh HTML Permanen
+                    </button>
+                    <button type="button" onclick="copyAutoConnectLink()" class="py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0b399c] border border-blue-200 text-[11px] font-extrabold cursor-pointer flex items-center justify-center gap-1.5">
+                      <i data-lucide="link" class="w-3.5 h-3.5"></i> Salin Link Auto-Konek
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -4319,6 +4349,92 @@ function jsonOut(obj) {
       } catch (e) {
         showToast('Gagal menarik data: ' + e.message, 'error');
       }
+    }
+
+    function applyGasFromQueryParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const gasParam = (params.get('gas') || '').trim();
+        if (gasParam && gasParam.startsWith('https://script.google.com/')) {
+          gasConfig.webAppUrl = gasParam;
+          gasConfig.autoSync = true;
+          saveAll(false);
+          params.delete('gas');
+          const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+          window.history.replaceState({}, document.title, cleanUrl);
+          showToast('Backend Google Sheets otomatis terpasang dari link!', 'success');
+        }
+      } catch (e) {}
+    }
+
+    function copyAutoConnectLink() {
+      const url = (document.getElementById('gas-url-field')?.value || gasConfig.webAppUrl || '').trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        showToast('Isi URL Web App Google Script yang valid terlebih dahulu.', 'warning');
+        return;
+      }
+      gasConfig.webAppUrl = url;
+      saveAll(false);
+      if (window.location.protocol === 'file:') {
+        showToast('Link Auto-Konek hanya berlaku setelah HTML di-hosting (GitHub Pages/Netlify). Gunakan "Unduh HTML Permanen".', 'warning');
+        return;
+      }
+      const base = window.location.origin + window.location.pathname;
+      const shareUrl = `${base}?gas=${encodeURIComponent(url)}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        showToast('Link Auto-Konek disalin! Buka link ini di HP lain untuk langsung terhubung.', 'success');
+      }).catch(() => {
+        prompt('Salin Link Auto-Konek berikut:', shareUrl);
+      });
+    }
+
+    function downloadHtmlWithEmbeddedBackend() {
+      const url = (document.getElementById('gas-url-field')?.value || gasConfig.webAppUrl || '').trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        showToast('Isi URL Web App Google Script yang valid terlebih dahulu.', 'warning');
+        return;
+      }
+      gasConfig.webAppUrl = url;
+      saveAll(false);
+
+      const clone = document.documentElement.cloneNode(true);
+      ['view-dashboard', 'view-scanner', 'view-absensi', 'view-santri', 'view-nilai', 'view-rapor', 'view-cloud'].forEach(id => {
+        const sec = clone.querySelector('#' + id);
+        if (sec) {
+          sec.innerHTML = '';
+          if (id !== 'view-dashboard') sec.classList.add('hidden');
+          else sec.classList.remove('hidden');
+        }
+      });
+      const modalContent = clone.querySelector('#modal-content');
+      if (modalContent) modalContent.innerHTML = '';
+      const modalBackdrop = clone.querySelector('#modal-backdrop');
+      if (modalBackdrop) { modalBackdrop.classList.add('hidden'); modalBackdrop.classList.remove('flex'); }
+      const loginScreen = clone.querySelector('#login-screen');
+      if (loginScreen) { loginScreen.classList.add('hidden'); loginScreen.classList.remove('flex'); }
+      const toastContainer = clone.querySelector('#toast-container');
+      if (toastContainer) toastContainer.innerHTML = '';
+
+      let outHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const embeddedCfg = JSON.stringify({
+        webAppUrl: url,
+        autoSync: !!gasConfig.autoSync,
+        lastSyncTime: null,
+        connected: false
+      });
+      outHtml = outHtml.replace(
+        /const DEFAULT_GAS_CONFIG = \{[^;]+\};/,
+        `const DEFAULT_GAS_CONFIG = ${embeddedCfg};`
+      );
+
+      const blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = 'index.html';
+      a.click();
+      URL.revokeObjectURL(dlUrl);
+      showToast('File index.html dengan backend permanen berhasil diunduh! Upload ke GitHub/Netlify cukup 1x.', 'success');
     }
 
     async function pushClassToGAS() {
@@ -4897,6 +5013,401 @@ function jsonOut(obj) {
       switchTab('santri');
     }
 
+    // =========================================================================
+    // 15C. MENU PENGATURAN TERPADU (SEMUA ATURAN APLIKASI DALAM 1 TEMPAT)
+    // =========================================================================
+    function renderPengaturanView() {
+      const container = document.getElementById('view-pengaturan');
+      if (!container) return;
+      const sub = state.settingsSubTab || 'identitas';
+      const active = getActiveUser();
+      const isAdmin = active.role === 'ADMIN';
+
+      const subTabs = [
+        { id: 'identitas', label: 'Identitas, Logo & Wali Kelas', icon: 'building-2' },
+        { id: 'akademik', label: 'Aturan Ujian & Mapel', icon: 'book-open' },
+        { id: 'keamanan', label: 'Login, PIN & Akun', icon: 'shield-check' },
+        { id: 'backend', label: 'Backend & Backup Data', icon: 'database' },
+        { id: 'tampilan', label: 'Tampilan Kartu & Rapor', icon: 'palette' }
+      ];
+
+      let bodyHtml = '';
+
+      if (sub === 'identitas') {
+        bodyHtml = `
+          <form onsubmit="savePengaturanIdentitas(event)" class="space-y-5">
+            <!-- Logo Aplikasi -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-4">
+              <div id="set-app-logo-preview" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0b399c] to-[#1d64f2] text-white flex items-center justify-center shrink-0 shadow-sm overflow-hidden border border-slate-200">
+                ${renderLogoInner('text-3xl')}
+              </div>
+              <div class="flex-1 min-w-0 text-center sm:text-left">
+                <div class="text-sm font-extrabold text-slate-900">Logo Aplikasi &amp; Favicon</div>
+                <p class="text-xs text-slate-500 mt-0.5">Tampil di Sidebar, Layar Login, Dashboard, dan Tab Browser.</p>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-2.5">
+                  <label class="px-3.5 py-1.5 rounded-xl bg-[#1248b8] hover:bg-[#0b399c] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Pilih Logo
+                    <input type="file" accept="image/*" onchange="handleAppLogoUpload(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="applyAppLogoToCardsAndRapor()" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer">
+                    Terapkan ke Kartu &amp; Kop Rapor
+                  </button>
+                  <button type="button" onclick="clearAppLogo()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+                    Hapus Logo
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Identitas Lembaga -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Nama Yayasan / Pondok Pesantren</label>
+                <input type="text" id="set-yayasan" value="${schoolConfig.yayasan}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Nama Madrasah</label>
+                <input type="text" id="set-madrasah" value="${schoolConfig.madrasah}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">Alamat Lengkap Madrasah</label>
+                <input type="text" id="set-alamat" value="${schoolConfig.alamat}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Pengasuh / Mudir</label>
+                <input type="text" id="set-pengasuh" value="${schoolConfig.pengasuh}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Kepala Madrasah</label>
+                <input type="text" id="set-kepala" value="${schoolConfig.kepalaMadrasah}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Kota Tanda Tangan Rapor</label>
+                <input type="text" id="set-kota" value="${schoolConfig.kotaRapor}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Tanggal Pengesahan Rapor</label>
+                <input type="text" id="set-tgl-rapor" value="${schoolConfig.tanggalRapor}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5" />
+              </div>
+            </div>
+
+            <!-- Wali Kelas per Rombel -->
+            <div class="pt-3 border-t border-slate-200">
+              <label class="block text-xs font-extrabold text-slate-800 mb-2">Daftar Wali Kelas per Rombel</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                ${Object.keys(appData).map(k => `
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="block text-[10px] font-extrabold text-slate-500 mb-1">${k}</span>
+                    <input type="text" id="set-wali-${k.replace(/\s+/g, '_')}" value="${schoolConfig.waliKelas[k] || 'Ustadz Sampuji'}" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#1248b8] hover:bg-[#0b399c] text-white text-xs font-extrabold cursor-pointer flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i> Simpan Identitas &amp; Wali Kelas
+              </button>
+            </div>
+          </form>
+        `;
+      } else if (sub === 'akademik') {
+        bodyHtml = `
+          <div class="space-y-6">
+            <!-- Aturan Ujian & Periode -->
+            <form onsubmit="savePengaturanAkademik(event)" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4 text-xs">
+              <div class="text-sm font-extrabold text-slate-900">Aturan Ujian &amp; Periode Aktif</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Tahun Ajaran</label>
+                  <input type="text" id="set-tahun-ajaran" value="${state.academicYear}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Semester Aktif</label>
+                  <select id="set-semester" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold">
+                    <option value="Ganjil" ${state.semester === 'Ganjil' ? 'selected' : ''}>Ganjil</option>
+                    <option value="Genap" ${state.semester === 'Genap' ? 'selected' : ''}>Genap</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Syarat Min. Kehadiran Ujian (%)</label>
+                  <input type="number" id="set-min-exam" value="${schoolConfig.minAttendanceExam}" min="0" max="100" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-extrabold text-[#1248b8]" />
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[#1248b8] hover:bg-[#0b399c] text-white font-extrabold cursor-pointer">Simpan Aturan Akademik</button>
+              </div>
+            </form>
+
+            <!-- Daftar Mata Pelajaran -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Daftar Mata Pelajaran Rapor (${subjectsList.length} Mapel)</h3>
+                  <p class="text-xs text-slate-500">Digunakan di Input Nilai, Cetak Rapor, dan Scan Mode Ujian.</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                ${subjectsList.map((s, idx) => `
+                  <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-blue-50 text-[#1248b8] border border-blue-100">${s.category}</span>
+                      <div class="font-extrabold text-slate-900 mt-1 truncate">${s.nameId}</div>
+                      <div class="font-arabic text-sm text-slate-600">${s.nameAr}</div>
+                    </div>
+                    <button type="button" onclick="deleteSubjectFromSettings(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] cursor-pointer shrink-0">Hapus</button>
+                  </div>
+                `).join('')}
+              </div>
+
+              <form onsubmit="addSubjectFromSettings(event)" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs items-end">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Kategori</label>
+                  <select id="new-sub-cat" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold">
+                    <option value="ILMU ALAT & FIQIH">ILMU ALAT &amp; FIQIH</option>
+                    <option value="AKHLAK & AL-QURAN">AKHLAK &amp; AL-QURAN</option>
+                    <option value="PRAKTIK">PRAKTIK</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Nama Mapel (ID)</label>
+                  <input type="text" id="new-sub-id" required placeholder="Contoh: Tajwid" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Nama Arab</label>
+                  <input type="text" id="new-sub-ar" required placeholder="Contoh: التجويد" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-arabic text-base" />
+                </div>
+                <button type="submit" class="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">+ Tambah Mapel</button>
+              </form>
+            </div>
+          </div>
+        `;
+      } else if (sub === 'keamanan') {
+        bodyHtml = `
+          <div class="space-y-5 text-xs">
+            <!-- PIN Keamanan -->
+            <form onsubmit="savePengaturanPin(event)" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="text-sm font-extrabold text-slate-900">Kunci PIN Aksi Sensitif</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                  <input type="checkbox" id="set-pin-lock" ${schoolConfig.pinLockEnabled ? 'checked' : ''} class="rounded text-[#1248b8]" />
+                  <span class="font-bold text-slate-800">Aktifkan Kunci PIN (Hapus / Reset / Naik Kelas)</span>
+                </label>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">PIN Keamanan Admin</label>
+                  <input type="text" id="set-admin-pin" value="${schoolConfig.adminPin || '123456'}" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono font-bold" />
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-[#1248b8] text-white font-extrabold cursor-pointer">Simpan Pengaturan PIN</button>
+              </div>
+            </form>
+
+            <!-- Login Gate & Akun -->
+            <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-extrabold text-slate-900">Login Portal &amp; Akun Pengguna</div>
+                  <p class="text-[11px] text-slate-500">Login aktif: <strong>${active.name}</strong> (@${active.username} • ${getRoleLabel(active.role)})</p>
+                </div>
+                <button type="button" onclick="openAccountModal()" class="px-4 py-2 rounded-xl bg-[#1248b8] hover:bg-[#0b399c] text-white font-extrabold cursor-pointer">
+                  Buka Pengelola Akun Lengkap
+                </button>
+              </div>
+
+              ${isAdmin ? `
+                <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200 cursor-pointer">
+                  <div>
+                    <div class="font-extrabold text-[#0b399c]">Wajibkan Login Saat Membuka Aplikasi</div>
+                    <div class="text-[11px] text-slate-600">Jika aktif, pengguna harus login terlebih dahulu sebelum masuk portal.</div>
+                  </div>
+                  <input type="checkbox" ${authConfig.requireLogin ? 'checked' : ''} onchange="toggleRequireLogin(this.checked)" class="w-4 h-4 rounded text-[#1248b8]" />
+                </label>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      } else if (sub === 'backend') {
+        bodyHtml = `
+          <div class="space-y-5 text-xs">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="text-sm font-extrabold text-slate-900">Koneksi Backend Google Apps Script (Pasang 1x)</div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">URL Web App Google Script</label>
+                <input type="url" id="gas-url-field" value="${gasConfig.webAppUrl}" onchange="gasConfig.webAppUrl = this.value.trim(); saveAll();" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono" />
+              </div>
+              <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="checkbox" ${gasConfig.autoSync ? 'checked' : ''} onchange="gasConfig.autoSync = this.checked; saveAll();" class="rounded text-emerald-600" />
+                <span class="font-bold text-slate-800">Auto-Sync Real-Time Saat Scan NFC / Barcode</span>
+              </label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button type="button" onclick="testGasPing()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold cursor-pointer">Test Koneksi</button>
+                <button type="button" onclick="pullAllFromGAS()" class="py-2 px-3 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold cursor-pointer">Tarik dari Sheets</button>
+                <button type="button" onclick="pushAllToGAS()" class="py-2 px-3 rounded-xl bg-[#1248b8] hover:bg-[#0b399c] text-white font-bold cursor-pointer">Kirim Semua</button>
+                <button type="button" onclick="switchTab('cloud')" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Lihat Code.gs</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+                <button type="button" onclick="downloadHtmlWithEmbeddedBackend()" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-extrabold cursor-pointer flex items-center justify-center gap-1.5">
+                  <i data-lucide="download" class="w-4 h-4"></i> Unduh HTML Permanen (Backend Tertanam)
+                </button>
+                <button type="button" onclick="copyAutoConnectLink()" class="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#0b399c] border border-blue-200 font-extrabold cursor-pointer flex items-center justify-center gap-1.5">
+                  <i data-lucide="link" class="w-4 h-4"></i> Salin Link Auto-Konek (?gas=...)
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+              <div class="text-sm font-extrabold text-slate-900">Ekspor, Backup &amp; Reset Data</div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="exportMonthlyCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold cursor-pointer">Unduh Rekap CSV</button>
+                <button type="button" onclick="exportFullBackupJSON()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold cursor-pointer">Backup Full JSON</button>
+                <label class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1248b8] border border-blue-200 font-bold cursor-pointer">
+                  Restore Backup JSON
+                  <input type="file" accept=".json" onchange="importFullBackupJSON(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="requireAdminPin(resetToFactoryExcel, 'Reset Data Awal')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer">Reset Data Awal</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (sub === 'tampilan') {
+        bodyHtml = `
+          <div class="space-y-5 text-xs">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="text-sm font-extrabold text-slate-900">Aturan Cetak Rapor</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Ukuran Kertas Rapor</label>
+                  <select onchange="raporDesignConfig.paperSize = this.value; saveAll(true);" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold">
+                    <option value="A4" ${raporDesignConfig.paperSize === 'A4' ? 'selected' : ''}>A4 (210 x 297 mm)</option>
+                    <option value="F4" ${raporDesignConfig.paperSize === 'F4' ? 'selected' : ''}>F4 / Folio (215 x 330 mm)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Mode Bahasa Rapor</label>
+                  <select onchange="raporDesignConfig.languageMode = this.value; saveAll(true);" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold">
+                    <option value="BILINGUAL" ${raporDesignConfig.languageMode === 'BILINGUAL' ? 'selected' : ''}>Dwibahasa (Indonesia + Arab)</option>
+                    <option value="ID" ${raporDesignConfig.languageMode === 'ID' ? 'selected' : ''}>Bahasa Indonesia</option>
+                    <option value="AR" ${raporDesignConfig.languageMode === 'AR' ? 'selected' : ''}>Bahasa Arab</option>
+                  </select>
+                </div>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-slate-200 cursor-pointer self-end">
+                  <input type="checkbox" ${raporDesignConfig.showRank ? 'checked' : ''} onchange="raporDesignConfig.showRank = this.checked; saveAll(true);" class="rounded text-[#1248b8]" />
+                  <span class="font-bold text-slate-800">Tampilkan Peringkat Kelas</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-extrabold text-slate-900">Desainer Kartu Santri &amp; Ujian</div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Atur warna, ukuran CR-80/A4, logo, dan tanda tangan kartu.</p>
+                </div>
+                <button type="button" onclick="switchTab('santri')" class="px-3.5 py-2 rounded-xl bg-[#1248b8] text-white font-bold cursor-pointer shrink-0">Buka</button>
+              </div>
+              <div class="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-extrabold text-slate-900">Desainer Kop &amp; Tema Rapor</div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Atur tema bingkai, logo kop tunggal, dan stempel/TTD kepala.</p>
+                </div>
+                <button type="button" onclick="switchTab('rapor')" class="px-3.5 py-2 rounded-xl bg-[#1248b8] text-white font-bold cursor-pointer shrink-0">Buka</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-[#0b399c] uppercase">Pusat Kontrol Aplikasi</span>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-1">Pengaturan &amp; Semua Aturan Aplikasi</h2>
+              <p class="text-xs text-slate-500">Seluruh identitas madrasah, aturan ujian, mata pelajaran, akun login, PIN, backend, dan tampilan terpusat di sini.</p>
+            </div>
+          </div>
+
+          <!-- Sub-Tabs -->
+          <div class="px-5 pt-3 border-b border-slate-200 flex flex-wrap gap-1.5 bg-slate-50/70">
+            ${subTabs.map(t => `
+              <button type="button" onclick="state.settingsSubTab = '${t.id}'; renderPengaturanView(); lucide.createIcons();" class="px-3.5 py-2 rounded-t-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer ${sub === t.id ? 'bg-white text-[#0b399c] border border-b-white border-slate-200 -mb-px shadow-2xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'}">
+                <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i>
+                <span>${t.label}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="p-5 sm:p-6">
+            ${bodyHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function savePengaturanIdentitas(e) {
+      e.preventDefault();
+      schoolConfig.yayasan = document.getElementById('set-yayasan').value.trim();
+      schoolConfig.madrasah = document.getElementById('set-madrasah').value.trim();
+      schoolConfig.alamat = document.getElementById('set-alamat').value.trim();
+      schoolConfig.pengasuh = document.getElementById('set-pengasuh').value.trim();
+      schoolConfig.kepalaMadrasah = document.getElementById('set-kepala').value.trim();
+      schoolConfig.kotaRapor = document.getElementById('set-kota').value.trim();
+      schoolConfig.tanggalRapor = document.getElementById('set-tgl-rapor').value.trim();
+      Object.keys(appData).forEach(k => {
+        const el = document.getElementById(`set-wali-${k.replace(/\s+/g, '_')}`);
+        if (el) schoolConfig.waliKelas[k] = el.value.trim();
+      });
+      saveAll(true);
+      renderPengaturanView();
+      lucide.createIcons();
+    }
+
+    function savePengaturanAkademik(e) {
+      e.preventDefault();
+      state.academicYear = document.getElementById('set-tahun-ajaran').value.trim() || '2026/2027';
+      state.semester = document.getElementById('set-semester').value;
+      schoolConfig.minAttendanceExam = Number(document.getElementById('set-min-exam').value);
+      const semSel = document.getElementById('semester-select');
+      if (semSel) semSel.value = state.semester;
+      saveAll(true);
+      renderPengaturanView();
+      lucide.createIcons();
+    }
+
+    function addSubjectFromSettings(e) {
+      e.preventDefault();
+      const category = document.getElementById('new-sub-cat').value;
+      const nameId = document.getElementById('new-sub-id').value.trim();
+      const nameAr = document.getElementById('new-sub-ar').value.trim();
+      if (!nameId || !nameAr) return;
+      const id = nameId.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-3);
+      subjectsList.push({ id, category, nameId, nameAr });
+      saveAll(true);
+      renderPengaturanView();
+      lucide.createIcons();
+    }
+
+    function deleteSubjectFromSettings(idx) {
+      if (subjectsList.length <= 1) {
+        showToast('Minimal harus ada 1 mata pelajaran.', 'warning');
+        return;
+      }
+      subjectsList.splice(idx, 1);
+      saveAll(true);
+      renderPengaturanView();
+      lucide.createIcons();
+    }
+
+    function savePengaturanPin(e) {
+      e.preventDefault();
+      schoolConfig.pinLockEnabled = document.getElementById('set-pin-lock')?.checked || false;
+      schoolConfig.adminPin = document.getElementById('set-admin-pin')?.value.trim() || '123456';
+      saveAll(true);
+      renderPengaturanView();
+      lucide.createIcons();
+    }
+
     function switchTab(tabName) {
       const activeUser = getActiveUser();
       if (activeUser.role === 'PIKET' && !['dashboard', 'scanner', 'absensi'].includes(tabName)) {
@@ -4907,7 +5418,7 @@ function jsonOut(obj) {
         stopQrCameraStream();
       }
       state.activeTab = tabName;
-      const tabs = ['dashboard', 'scanner', 'absensi', 'santri', 'nilai', 'rapor', 'cloud'];
+      const tabs = ['dashboard', 'scanner', 'absensi', 'santri', 'nilai', 'rapor', 'cloud', 'pengaturan'];
       tabs.forEach(t => {
         const btn = document.getElementById(`tab-${t}`);
         const sec = document.getElementById(`view-${t}`);
@@ -4930,6 +5441,7 @@ function jsonOut(obj) {
       else if (state.activeTab === 'nilai') renderNilaiView();
       else if (state.activeTab === 'rapor') renderRaporView();
       else if (state.activeTab === 'cloud') renderCloudView();
+      else if (state.activeTab === 'pengaturan') renderPengaturanView();
       lucide.createIcons();
     }
 
@@ -5007,6 +5519,7 @@ function jsonOut(obj) {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      applyGasFromQueryParam();
       populateMonthDropdown(true);
       updateHeaderBrand();
       updateCloudBadge();
